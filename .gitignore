@@ -1,0 +1,8 @@
+.DS_Store
+__pycache__/
+tools/sources/
+tools/convert/target/
+packed/
+download/
+site/
+.claude/

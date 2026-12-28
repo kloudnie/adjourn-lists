@@ -1,0 +1,8 @@
+! Adjourn's own exceptions. Allow rules only, in Adblock Plus syntax.
+! They go into all four lists at the next update, so a site the lists break
+! can be fixed without an app update. Say why next to each one.
+!
+! Examples:
+! @@||example.com^$document          (turns blocking off on a whole site)
+! @@||cdn.example.com/player.js      (lets one file load)
+! example.com#@#.ad-banner           (stops one hiding rule on one site)

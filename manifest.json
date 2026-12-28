@@ -1,0 +1,55 @@
+{
+  "built_from": "2026-12-27",
+  "packed": [
+    {
+      "file": "list1.json",
+      "rules": 71632,
+      "bytes": 8393690,
+      "sha256": "9a5dcf87481ecb65a8a3f489bb3ab3146f91821e620a7350f157a1aeb1557597"
+    },
+    {
+      "file": "list2.json",
+      "rules": 61761,
+      "bytes": 6868221,
+      "sha256": "726420f8690b2710b514991fa7d3e33d659d686c6c939e24d255d8b6a315a826"
+    },
+    {
+      "file": "list3.json",
+      "rules": 14498,
+      "bytes": 2667690,
+      "sha256": "7921bd1d2f85de25ab9c6828fb2d889c1e816d5987b281eca11c4e510a384147"
+    },
+    {
+      "file": "list4.json",
+      "rules": 77635,
+      "bytes": 10892373,
+      "sha256": "0d07f90fe964e0f1c16d2e96150d57f55b45ce48bed8a9829a148b253835e7de"
+    }
+  ],
+  "download": [
+    {
+      "file": "list1.json",
+      "rules": 75555,
+      "bytes": 9028465,
+      "sha256": "e344d8da4eb16c5af529a6fcad002c8f2fc6ba1614590efe2b59377d39be8d6f"
+    },
+    {
+      "file": "list2.json",
+      "rules": 65684,
+      "bytes": 7502996,
+      "sha256": "fa947a934815c6020b627abccbcb967afaabbc21f92fd291e28c75e00c4f6b34"
+    },
+    {
+      "file": "list3.json",
+      "rules": 18421,
+      "bytes": 3302465,
+      "sha256": "6b77a154b69d08124790ce0b42add335b1c97195429853304ac1371c61390ba5"
+    },
+    {
+      "file": "list4.json",
+      "rules": 101020,
+      "bytes": 15589746,
+      "sha256": "23ba4e9107874028d015e1cb6bef0f020c871ddef38546ff4fd5e29288f73f29"
+    }
+  ]
+}

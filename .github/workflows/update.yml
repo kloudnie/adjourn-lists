@@ -1,0 +1,73 @@
+# Builds the four Safari block lists from the newest sources once a day, tests
+# them in WebKit, and puts them on the list host. If any step fails, nothing is
+# uploaded and the live lists stay as they are.
+name: Update lists
+
+on:
+  schedule:
+    - cron: "17 2 * * *"  # 02:17 UTC, 10:17 in Singapore
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Publish even if the lists haven't changed
+        type: boolean
+        default: false
+
+permissions:
+  contents: write  # to record the source commits that were used
+
+concurrency:
+  group: update-lists
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install WebKit for the blocking test
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q xvfb gir1.2-webkit2-4.1 python3-gi
+
+      - name: Cache the converter
+        uses: actions/cache@v4
+        with:
+          path: |
+            tools/convert/target
+            ~/.cargo/registry
+          key: convert-${{ hashFiles('tools/convert/Cargo.lock', 'tools/convert/src/**') }}
+
+      - name: Fetch the newest source lists
+        run: python3 tools/build.py fetch --latest
+
+      - name: Build the four lists
+        run: python3 tools/build.py build
+
+      - name: Test them in WebKit
+        run: xvfb-run -a /usr/bin/python3 tools/check.py download/list1.json.gz download/list2.json.gz download/list3.json.gz download/list4.json.gz
+
+      - name: Lay out the host
+        id: site
+        run: |
+          if python3 tools/publish.py --changed || [ "${{ inputs.force }}" = "true" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload to Cloudflare Pages
+        if: steps.site.outputs.changed == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes wrangler@4 pages deploy site --project-name adjourn-lists --branch main --commit-dirty=true
+
+      - name: Record the source commits
+        if: steps.site.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tools/sources.json manifest.json
+          git diff --cached --quiet || git commit -m "chore(lists): build from the sources of $(python3 -c 'import json;print(json.load(open("manifest.json"))["built_from"])')"
+          git push
