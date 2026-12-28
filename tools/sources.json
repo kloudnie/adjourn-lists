@@ -1,11 +1,11 @@
 {
   "easylist": {
     "repo": "https://github.com/easylist/easylist",
-    "commit": "cacf9c5f857d5e7d8f9197c1f216cb7e99a9323f"
+    "commit": "4cf537119a3afc48dfe5d622e82e8d3ea8c30102"
   },
   "filtersregistry": {
     "repo": "https://github.com/AdguardTeam/FiltersRegistry",
-    "commit": "e642ab580a6a1c921de3fce7b7de169d280f3e43",
+    "commit": "83110c7cc578fcfe17b9ee9c28f4d92991e1345f",
     "only": [
       "platforms/ios"
     ]
@@ -28,11 +28,11 @@
   },
   "easylistdutch": {
     "repo": "https://github.com/easylist/easylistdutch",
-    "commit": "ccbf1228be3de06732edfc7a5ce75bad84fd4a19"
+    "commit": "71864b3e7390fd28ae147e80a6be0715473a44c1"
   },
   "easylistchina": {
     "repo": "https://github.com/easylist/easylistchina",
-    "commit": "6fca0409caa3cc7b0ad9eabd5bb21248509d5396"
+    "commit": "5449ebe78a5603402a835603b42394a61c87d541"
   },
   "listefr": {
     "repo": "https://github.com/easylist/listefr",
@@ -40,6 +40,6 @@
   },
   "ruadlist": {
     "repo": "https://github.com/easylist/ruadlist",
-    "commit": "5aa2ff2916ff0c83bad2e4ee43eeb5c55d0c4445"
+    "commit": "34f9af20081778be027c0b779a4b775697c541bd"
   }
 }

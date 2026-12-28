@@ -1,55 +1,55 @@
 {
-  "built_from": "2026-12-27",
+  "built_from": "2026-12-28",
   "packed": [
     {
       "file": "list1.json",
-      "rules": 71632,
-      "bytes": 8393690,
-      "sha256": "9a5dcf87481ecb65a8a3f489bb3ab3146f91821e620a7350f157a1aeb1557597"
+      "rules": 72061,
+      "bytes": 8436933,
+      "sha256": "3d3a1d0e171838ba34173881223f4eae3d9b1c98424ec52ff0fccf10eed56a2d"
     },
     {
       "file": "list2.json",
-      "rules": 61761,
-      "bytes": 6868221,
-      "sha256": "726420f8690b2710b514991fa7d3e33d659d686c6c939e24d255d8b6a315a826"
+      "rules": 61779,
+      "bytes": 6870027,
+      "sha256": "7ff9ef322f6fd4cf1de82427a118b6d4df2c8bd0b5f3cb2ed67c97a500f6eafa"
     },
     {
       "file": "list3.json",
-      "rules": 14498,
-      "bytes": 2667690,
-      "sha256": "7921bd1d2f85de25ab9c6828fb2d889c1e816d5987b281eca11c4e510a384147"
+      "rules": 14502,
+      "bytes": 2668221,
+      "sha256": "8fb9283ba7096b07c78921f25346c6f837c4be19f207c1ea962bf697899d9cfd"
     },
     {
       "file": "list4.json",
-      "rules": 77635,
-      "bytes": 10892373,
-      "sha256": "0d07f90fe964e0f1c16d2e96150d57f55b45ce48bed8a9829a148b253835e7de"
+      "rules": 77642,
+      "bytes": 10893405,
+      "sha256": "a4948b6378d6d99b9cab4c275ab68687c73e55fad4128ebe801226357788cebf"
     }
   ],
   "download": [
     {
       "file": "list1.json",
-      "rules": 75555,
-      "bytes": 9028465,
-      "sha256": "e344d8da4eb16c5af529a6fcad002c8f2fc6ba1614590efe2b59377d39be8d6f"
+      "rules": 75985,
+      "bytes": 9071901,
+      "sha256": "9ae7d76885366e7f34aeca0b8f3fef8aed1cadb15e69321e1c696d94931f2a5c"
     },
     {
       "file": "list2.json",
-      "rules": 65684,
-      "bytes": 7502996,
-      "sha256": "fa947a934815c6020b627abccbcb967afaabbc21f92fd291e28c75e00c4f6b34"
+      "rules": 65703,
+      "bytes": 7504995,
+      "sha256": "24632b964dcaa480ab085698d68b52c9aeed1585480c49f80ffb508b94a7695e"
     },
     {
       "file": "list3.json",
-      "rules": 18421,
-      "bytes": 3302465,
-      "sha256": "6b77a154b69d08124790ce0b42add335b1c97195429853304ac1371c61390ba5"
+      "rules": 18426,
+      "bytes": 3303189,
+      "sha256": "b1f01e6ed816d7274b52c8fc68c18c8cc12e33fc00c0264a0e1e33274352565e"
     },
     {
       "file": "list4.json",
-      "rules": 101020,
-      "bytes": 15589746,
-      "sha256": "23ba4e9107874028d015e1cb6bef0f020c871ddef38546ff4fd5e29288f73f29"
+      "rules": 101033,
+      "bytes": 15591397,
+      "sha256": "66fdf53206504ff959f2e88705e76d9a7444a1a58574cababe5319b218a2abf5"
     }
   ]
 }
