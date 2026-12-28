@@ -38,7 +38,16 @@ jobs:
           path: |
             tools/convert/target
             ~/.cargo/registry
-          key: convert-${{ hashFiles('tools/convert/Cargo.lock', 'tools/convert/src/**') }}
+          key: convert-${{ hashFiles('tools/convert/Cargo.toml', 'tools/convert/Cargo.lock', 'tools/convert/src/**') }}
+
+      # Keeps each source list from the last run, so a list that can't be
+      # fetched today falls back to yesterday's copy.
+      - name: Cache the source lists
+        uses: actions/cache@v4
+        with:
+          path: tools/sources
+          key: sources-${{ github.run_id }}
+          restore-keys: sources-
 
       - name: Fetch the newest source lists
         run: python3 tools/build.py fetch --latest
@@ -51,9 +60,17 @@ jobs:
 
       - name: Lay out the host
         id: site
+        # 0: the lists changed. 3: they match the live ones. Anything else is a
+        # failure, which stops the job before anything is uploaded.
         run: |
-          if python3 tools/publish.py --changed || [ "${{ inputs.force }}" = "true" ]; then
+          set +e
+          python3 tools/publish.py --changed
+          code=$?
+          set -e
+          if [ "$code" = 0 ] || { [ "$code" = 3 ] && [ "${{ inputs.force }}" = "true" ]; }; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
+          elif [ "$code" != 3 ]; then
+            exit "$code"
           fi
 
       - name: Upload to Cloudflare Pages
@@ -70,4 +87,10 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add tools/sources.json manifest.json
           git diff --cached --quiet || git commit -m "chore(lists): build from the sources of $(python3 -c 'import json;print(json.load(open("manifest.json"))["built_from"])')"
-          git push
+          # Someone may have pushed while the job ran.
+          for attempt in 1 2 3; do
+            git pull --rebase -q origin main && git push -q origin HEAD:main && exit 0
+            sleep 10
+          done
+          echo "::error::The lists are live, but the source commits couldn't be recorded. Push tools/sources.json and manifest.json by hand."
+          exit 1

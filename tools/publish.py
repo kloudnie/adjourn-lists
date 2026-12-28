@@ -2,37 +2,67 @@
 """Lays out the list host (adjourn-lists.kayabutler.com) from a finished build.
 
   python3 publish.py              write ../site from ../download and ../manifest.json
-  python3 publish.py --changed    also exit with 0 only if the lists differ from the live ones
+  python3 publish.py --changed    the same, then exit with 3 if the lists match the live ones
+
+Any other non-zero exit is a real failure.
 
 The app reads v1/index.json. Each file's name includes its checksum, so a file
 never changes once published and can be cached for good. Only the index is
-short-lived. Deploying the folder as a whole swaps the index and files together.
+short-lived. Deploying the folder as a whole swaps the index and files together,
+so the files of the live set are carried over too: an app that read the old
+index a few minutes ago can still download what it names.
 """
 import gzip, hashlib, json, os, shutil, sys, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.dirname(HERE)
 SITE = os.path.join(OUT, 'site')
-LIVE = 'https://adjourn-lists.kayabutler.com/v1/index.json'
+HOST = 'https://adjourn-lists.kayabutler.com/v1/'
 FORMAT = 1  # bump only for changes older apps can't read
+UNCHANGED = 3
+
+
+def get(url):
+    request = urllib.request.Request(url, headers={'User-Agent': 'adjourn-lists-publish'})
+    with urllib.request.urlopen(request, timeout=60) as r:
+        return r.read()
 
 
 def build_index():
     manifest = json.load(open(os.path.join(OUT, 'manifest.json')))
     lists = []
-    os.makedirs(os.path.join(SITE, 'v1', 'files'))
     for n, entry in enumerate(manifest['download'], 1):
-        assert entry['file'] == 'list%d.json' % n, entry
+        if entry['file'] != 'list%d.json' % n:
+            sys.exit('manifest.json: expected list%d.json, found %s' % (n, entry['file']))
         source = os.path.join(OUT, 'download', 'list%d.json.gz' % n)
         data = gzip.open(source).read()
         # The app checks these again, but don't publish anything that doesn't match.
-        assert len(data) == entry['bytes'], 'list%d: size differs from manifest' % n
-        assert hashlib.sha256(data).hexdigest() == entry['sha256'], 'list%d: checksum differs from manifest' % n
+        if len(data) != entry['bytes'] or hashlib.sha256(data).hexdigest() != entry['sha256']:
+            sys.exit('list%d: size or checksum differs from manifest.json' % n)
         path = 'files/list%d-%s.json.gz' % (n, entry['sha256'][:12])
         shutil.copyfile(source, os.path.join(SITE, 'v1', path))
         lists.append({'number': n, 'path': path, 'rules': entry['rules'],
                       'bytes': entry['bytes'], 'sha256': entry['sha256']})
     return {'format': FORMAT, 'built_from': manifest['built_from'], 'lists': lists}
+
+
+def carry_over(live):
+    """Copies the live set's files into the new site, so they stay available."""
+    for entry in live.get('lists', []):
+        path = entry.get('path', '')
+        if not path.startswith('files/') or '..' in path:
+            continue
+        target = os.path.join(SITE, 'v1', path)
+        if os.path.exists(target):
+            continue
+        try:
+            data = get(HOST + path)
+        except Exception as e:
+            print('::warning::could not carry over %s (%s)' % (path, e), flush=True)
+            continue
+        with open(target, 'wb') as f:
+            f.write(data)
+        print('Carried over', path, flush=True)
 
 
 def write_site(index):
@@ -46,9 +76,10 @@ def write_site(index):
                 '/v1/files/*\n'
                 '  Cache-Control: public, max-age=31536000, immutable\n'
                 '  Content-Type: application/gzip\n')
-    credits = open(os.path.join(OUT, 'CREDITS.md'), encoding='utf8').read()
-    with open(os.path.join(SITE, 'CREDITS.md'), 'w', encoding='utf8') as f:
-        f.write(credits)
+    # Without a 404 page, Pages answers a missing file with index.html and status 200.
+    with open(os.path.join(SITE, '404.html'), 'w', encoding='utf8') as f:
+        f.write('<!doctype html><meta charset="utf-8"><title>Not found</title><p>Not found.')
+    shutil.copyfile(os.path.join(OUT, 'CREDITS.md'), os.path.join(SITE, 'CREDITS.md'))
     with open(os.path.join(SITE, 'index.html'), 'w', encoding='utf8') as f:
         f.write('<!doctype html><meta charset="utf-8"><title>Adjourn block lists</title>'
                 '<p>Safari block lists for the Adjourn app, built from the lists credited in '
@@ -64,24 +95,27 @@ def set_id(index):
 
 def live_index():
     try:
-        with urllib.request.urlopen(LIVE, timeout=30) as r:
-            return json.load(r)
-    except Exception as e:  # nothing live yet, or the host is down: publish
-        print('No live index (%s)' % e, flush=True)
+        live = json.loads(get(HOST + 'index.json'))
+        set_id(live)  # make sure it has the expected shape
+        return live
+    except Exception as e:  # nothing live yet, or unreadable: publish
+        print('::warning::no readable live index (%s)' % e, flush=True)
         return None
 
 
 def main():
     if os.path.exists(SITE):
         shutil.rmtree(SITE)
+    os.makedirs(os.path.join(SITE, 'v1', 'files'))
     index = build_index()
+    live = live_index()
+    if live:
+        carry_over(live)
     write_site(index)
     print('Wrote', SITE, 'set', set_id(index), flush=True)
-    if '--changed' in sys.argv:
-        live = live_index()
-        if live and set_id(live) == set_id(index):
-            print('The live lists are the same. Nothing to publish.')
-            sys.exit(1)
+    if '--changed' in sys.argv and live and set_id(live) == set_id(index):
+        print('The live lists are the same. Nothing to publish.')
+        sys.exit(UNCHANGED)
 
 
 if __name__ == '__main__':

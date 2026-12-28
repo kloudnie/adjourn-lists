@@ -26,6 +26,18 @@ def git(*args, cwd=None):
     subprocess.run(['git', *args], cwd=cwd, check=True)
 
 
+def checkout(d, ref):
+    # Both steps need the network: the fetch, and the checkout, which
+    # downloads the files themselves (--filter=blob:none).
+    git('fetch', '-q', '--depth', '1', '--filter=blob:none', 'origin', ref, cwd=d)
+    git('checkout', '-q', '--detach', 'FETCH_HEAD', cwd=d)
+
+
+def has_checkout(d):
+    return subprocess.run(['git', 'rev-parse', '--verify', '-q', 'HEAD'], cwd=d,
+                          capture_output=True).returncode == 0
+
+
 def fetch(latest):
     path = os.path.join(HERE, 'sources.json')
     sources = json.load(open(path))
@@ -38,15 +50,20 @@ def fetch(latest):
         if s.get('only'):
             git('sparse-checkout', 'set', *s['only'], cwd=d)
         try:
-            git('fetch', '-q', '--depth', '1', '--filter=blob:none', 'origin', 'HEAD' if latest else s['commit'], cwd=d)
+            checkout(d, 'HEAD' if latest else s['commit'])
         except subprocess.CalledProcessError:
             if not latest:
                 raise
-            # Carry on with the last good copy of this list.
-            print('::warning::%s: the latest copy could not be fetched, so the last good one (%s) is used'
-                  % (name, s['commit'][:12]), flush=True)
-            git('fetch', '-q', '--depth', '1', '--filter=blob:none', 'origin', s['commit'], cwd=d)
-        git('checkout', '-q', '--detach', 'FETCH_HEAD', cwd=d)
+            # Carry on with the last good copy of this list: the one already
+            # here (kept between runs by the job's cache), or else its last
+            # recorded commit.
+            if has_checkout(d):
+                print('::warning::%s: the latest copy could not be fetched, so the copy from the last run is used'
+                      % name, flush=True)
+            else:
+                print('::warning::%s: the latest copy could not be fetched, so the last good one (%s) is used'
+                      % (name, s['commit'][:12]), flush=True)
+                checkout(d, s['commit'])
         s['commit'] = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=d, text=True).strip()
         print(name, s['commit'][:12], flush=True)
     json.dump(sources, open(path, 'w'), indent=2)
@@ -108,12 +125,20 @@ def is_allow(line):
     return line.startswith('@@') or '#@#' in line
 
 
+_converter_built = False
+
+
 def convert(lines):
+    """Returns the Safari rules, and the filter lines the converter could use."""
+    global _converter_built
+    if not _converter_built:
+        # Quick when nothing changed, and picks up any change to the converter.
+        subprocess.run(['cargo', 'build', '--release', '--locked', '-q'], cwd=os.path.join(HERE, 'convert'), check=True)
+        _converter_built = True
     exe = os.path.join(HERE, 'convert/target/release/conv')
-    if not os.path.exists(exe):
-        subprocess.run(['cargo', 'build', '--release', '--locked'], cwd=os.path.join(HERE, 'convert'), check=True)
     p = subprocess.run([exe], input='\n'.join(lines), capture_output=True, text=True, check=True)
-    return json.loads(p.stdout)['rules']
+    out = json.loads(p.stdout)
+    return out['rules'], set(out['used'])
 
 
 def pack(rules):
@@ -144,10 +169,17 @@ def pack(rules):
 
 def build_set(name, lists, write):
     # Safari keeps each blocker separate, so every file has to carry the allow rules from all four.
-    allow = unique([l for rules in lists for l in rules if is_allow(l)] + exceptions())
+    ours = exceptions()
+    allow = unique([l for rules in lists for l in rules if is_allow(l)] + ours)
     report = []
     for n, rules in enumerate(lists, 1):
-        packed = pack(convert(unique([l for l in rules if not is_allow(l)] + allow)))
+        converted, used = convert(unique([l for l in rules if not is_allow(l)] + allow))
+        # The converter drops what Safari can't do without saying so. Our own
+        # exceptions must not vanish quietly.
+        dropped = [l for l in ours if l not in used]
+        if dropped:
+            sys.exit('exceptions.txt: Safari can\'t do %s. Write it another way.' % dropped[0])
+        packed = pack(converted)
         data = json.dumps(packed, separators=(',', ':')).encode()
         if len(packed) > STOP_AT:
             sys.exit('%s list%d has %d rules, over the %d stop line' % (name, n, len(packed), STOP_AT))
@@ -183,7 +215,7 @@ def build():
                 z.write(data)
 
     dates = [subprocess.check_output(['git', 'log', '-1', '--format=%cs'], cwd=src(d), text=True).strip()
-             for d in os.listdir(SRC)]
+             for d in json.load(open(os.path.join(HERE, 'sources.json')))]
     report = {'built_from': max(dates),
               'packed': build_set('packed', [ads, trackers, cookies, sum(packable, [])], plain),
               'download': build_set('download', [ads, trackers, cookies, sum(everything, [])], zipped)}
