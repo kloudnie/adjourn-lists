@@ -14,7 +14,7 @@ The four Safari block lists for the [Adjourn](https://adjourn.kayabutler.com) ap
 [`.github/workflows/update.yml`](.github/workflows/update.yml), at 02:17 UTC:
 
 1. Fetches every source list. If one can't be fetched, it uses the copy from the last run (kept in the job's cache), or else that list's last good commit from `tools/sources.json`, and carries on.
-2. Converts each list with Brave's [adblock-rust](https://github.com/brave/adblock-rust), with every allow rule in all four files, then packs the hiding rules together.
+2. Converts each list with Brave's [adblock-rust](https://github.com/brave/adblock-rust), with every allow rule in all four files, then packs the hiding rules together. Hiding exceptions (`#@#`) are written into the hiding rules they cancel and never reach the converter, which would turn each one into a rule hiding that element on every other site.
 3. Warns if a file passes 145,000 rules, and stops if one passes 148,000. Safari's limit is 150,000.
 4. Loads all four into WebKit and checks that 14 common ad and tracker files are blocked and 10 normal files load.
 5. If the lists changed, uploads the four files and the index to Cloudflare Pages in one deploy, then commits the source commits it used to `tools/sources.json` and `manifest.json`. The previous set's files stay up too, so an app that read the old index a few minutes earlier can still download them.

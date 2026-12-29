@@ -125,6 +125,60 @@ def is_allow(line):
     return line.startswith('@@') or '#@#' in line
 
 
+# domains##selector and domains#@#selector, without AdGuard's [$...] modifiers.
+HIDE = re.compile(r'^([^#\[\]$]*)##(.+)$')
+UNHIDE = re.compile(r'^([^#\[\]$]*)#@#(.+)$')
+
+
+def hiding_exceptions(lines):
+    """Map each selector in a #@# line to the domains it's allowed on, or None for everywhere."""
+    out = {}
+    for line in lines:
+        m = UNHIDE.match(line)
+        if not m:
+            continue
+        domains, selector = m.groups()
+        if not domains:
+            out[selector] = None
+        elif out.get(selector, ()) is not None:
+            out.setdefault(selector, set()).update(d for d in domains.split(',') if d and d[0] != '~')
+    return out
+
+
+def apply_hiding_exceptions(lines, exceptions):
+    """Write the #@# exceptions into the ## lines they cancel, and return those lines and the selectors used.
+
+    The converter turns a#@#.x into a rule that hides .x on every site but a,
+    the opposite of what it means, so #@# lines must never reach it.
+    """
+    out, used = [], set()
+    covered = lambda d, allowed: any(d == a or d.endswith('.' + a) for a in allowed)
+    for line in lines:
+        m = HIDE.match(line)
+        if not m or m.group(2) not in exceptions:
+            out.append(line)
+            continue
+        domains, selector = m.groups()
+        allowed = exceptions[selector]
+        used.add(selector)
+        if allowed is None:
+            continue
+        hidden_on = [d for d in domains.split(',') if d]
+        only = [d for d in hidden_on if d[0] != '~']
+        if only:
+            # Hidden on some sites only: drop the allowed ones. A site that's
+            # only partly allowed (a.com##.x, b.a.com#@#.x) can't be written in
+            # Safari's rules, so it stays hidden there.
+            keep = [d for d in only if not covered(d, allowed)]
+            if not keep:
+                continue
+            hidden_on = keep + [d for d in hidden_on if d[0] == '~']
+        else:
+            hidden_on += ['~' + a for a in sorted(allowed) if '~' + a not in hidden_on]
+        out.append(','.join(hidden_on) + '##' + selector)
+    return out, used
+
+
 _converter_built = False
 
 
@@ -169,14 +223,23 @@ def pack(rules):
 
 def build_set(name, lists, write):
     # Safari keeps each blocker separate, so every file has to carry the allow rules from all four.
+    # Hiding exceptions (#@#) are written into the hiding rules instead; see apply_hiding_exceptions.
     ours = exceptions()
-    allow = unique([l for rules in lists for l in rules if is_allow(l)] + ours)
+    bad = [l for l in ours if '#@#' in l and not UNHIDE.match(l)]
+    if bad:
+        sys.exit('exceptions.txt: Safari can\'t do %s. Write it another way.' % bad[0])
+    allow = unique([l for rules in lists for l in rules + ours if l.startswith('@@')])
+    unhide = hiding_exceptions([l for rules in lists for l in rules + ours if '#@#' in l])
+    ours_unhide = set(UNHIDE.match(l).group(2) for l in ours if '#@#' in l)
+    unhidden = set()
     report = []
     for n, rules in enumerate(lists, 1):
-        converted, used = convert(unique([l for l in rules if not is_allow(l)] + allow))
+        own, touched = apply_hiding_exceptions([l for l in rules if not is_allow(l)], unhide)
+        unhidden |= touched
+        converted, used = convert(unique(own + allow))
         # The converter drops what Safari can't do without saying so. Our own
         # exceptions must not vanish quietly.
-        dropped = [l for l in ours if l not in used]
+        dropped = [l for l in ours if l.startswith('@@') and l not in used]
         if dropped:
             sys.exit('exceptions.txt: Safari can\'t do %s. Write it another way.' % dropped[0])
         packed = pack(converted)
@@ -190,6 +253,9 @@ def build_set(name, lists, write):
         report.append({'file': 'list%d.json' % n, 'rules': len(packed), 'bytes': len(data),
                        'sha256': hashlib.sha256(data).hexdigest()})
         print(name, 'list%d' % n, len(packed), 'rules', round(len(data) / 1e6, 1), 'MB', flush=True)
+    unused = sorted(ours_unhide - unhidden)
+    if unused:
+        sys.exit('exceptions.txt: no list hides %s, so its #@# line does nothing.' % unused[0])
     return report
 
 
