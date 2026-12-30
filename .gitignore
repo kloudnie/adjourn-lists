@@ -4,5 +4,6 @@ tools/sources/
 tools/convert/target/
 packed/
 download/
+filter/
 site/
 .claude/

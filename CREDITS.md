@@ -49,6 +49,16 @@ List 4 on the list host takes its language lists from [AdGuard's FiltersRegistry
 | [Frellwit's Swedish Filter](https://github.com/lassekongo83/Frellwit-s-filter-lists) | Swedish | See the list |
 | [ABPVN List](https://abpvn.com/) | Vietnamese | See the list |
 
+## In the list for other apps
+
+`v1/filter/` on the list host holds the addresses Adjourn blocks in other apps. They're taken from lists 1, 2 and 4 above, and from this list, which is used nowhere else:
+
+| List | What it covers | Licence |
+| --- | --- | --- |
+| [AdGuard Mobile Ads filter](https://github.com/AdguardTeam/AdGuardFilters) | Ad networks used inside apps | GPL 3 |
+
+The Bloom filter code in `tools/filter.py` follows Apple's SwiftBloomFilter from the SimpleURLFilter sample (MIT licence, Copyright 2026 Apple Inc.).
+
 The converted lists, and the code that converts them, are public at the list host and in this repository.
 
 This is our reading of the licences, not legal advice.

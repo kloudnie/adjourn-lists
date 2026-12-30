@@ -1,6 +1,6 @@
-# Builds the four Safari block lists from the newest sources once a day, tests
-# them in WebKit, and puts them on the list host. If any step fails, nothing is
-# uploaded and the live lists stay as they are.
+# Builds the four Safari block lists and the list for blocking in other apps
+# from the newest sources once a day, tests them, and puts them on the list
+# host. If any step fails, nothing is uploaded and the live lists stay as they are.
 name: Update lists
 
 on:
@@ -57,6 +57,9 @@ jobs:
 
       - name: Test them in WebKit
         run: xvfb-run -a /usr/bin/python3 tools/check.py download/list1.json.gz download/list2.json.gz download/list3.json.gz download/list4.json.gz
+
+      - name: Build and check the list for other apps
+        run: python3 tools/filter.py
 
       - name: Lay out the host
         id: site
