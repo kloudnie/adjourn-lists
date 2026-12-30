@@ -1,7 +1,7 @@
 {
   "easylist": {
     "repo": "https://github.com/easylist/easylist",
-    "commit": "3a0876af1243cfd877bc2b4160d9e22e38520908"
+    "commit": "69fcec33a8d682f2e827449e5d1757f2fb0413f3"
   },
   "filtersregistry": {
     "repo": "https://github.com/AdguardTeam/FiltersRegistry",

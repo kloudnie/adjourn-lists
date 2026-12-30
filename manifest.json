@@ -3,9 +3,9 @@
   "packed": [
     {
       "file": "list1.json",
-      "rules": 72215,
-      "bytes": 8410459,
-      "sha256": "622284d5fa7aea08c2188ea3751aa810409111a586455f0e66f5583d9a2dd375"
+      "rules": 72216,
+      "bytes": 8410560,
+      "sha256": "a7c249a39035a41d74981c77ea19beabcaf11475e97b7167ab6b8de3364be1be"
     },
     {
       "file": "list2.json",
@@ -29,9 +29,9 @@
   "download": [
     {
       "file": "list1.json",
-      "rules": 75095,
-      "bytes": 8895100,
-      "sha256": "00e74db3da9ec59c9bcb086c793ce86a5e47b05cf7dfcb7f5eedea1a518d7d70"
+      "rules": 75096,
+      "bytes": 8895201,
+      "sha256": "e7f8c8c225b1f5294c872a428c5b4b77d2eb26ec03f7d62c2fb4a9bf6cc7a339"
     },
     {
       "file": "list2.json",
